@@ -18,6 +18,23 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
+			<string>Support</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>kofi</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Support Me on Ko-fi</string>
+			<key>icon</key>
+			<string>kofi-logo</string>
+		</dict>
+
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
 			<string>Global</string>
 		</dict>
 		<dict>
@@ -118,16 +135,20 @@
 			<key>validTitles</key>
 			<array>
 				<string>Off</string>
-				<string>Pop</string>
-				<string>Big Pop</string>
-				<string>3 Pops</string>
+				<string>Soft</string>
+				<string>Light</string>
+				<string>Medium</string>
+				<string>Heavy</string>
+				<string>Rigid</string>
 			</array>
 			<key>validValues</key>
 			<array>
 				<integer>0</integer>
-				<integer>1519</integer>
-				<integer>1520</integer>
-				<integer>1521</integer>
+				<integer>1</integer>
+				<integer>2</integer>
+				<integer>3</integer>
+				<integer>4</integer>
+				<integer>5</integer>
 			</array>
 			<key>hideOnIpad</key>
 			<true/>

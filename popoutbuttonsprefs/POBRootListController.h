@@ -2,7 +2,6 @@
 #import <Foundation/Foundation.h>
 #import <Foundation/NSDistributedNotificationCenter.h>
 #import <Preferences/PSListController.h>
-#import <Preferences/PSListController.h>
 #import <Preferences/PSSpecifier.h>
 #import <Preferences/PSTableCell.h>
 #import <Preferences/PSControlTableCell.h>
@@ -14,6 +13,8 @@
 @interface POBRootListController : PSListController
 @property (nonatomic, strong) UIButton *keyboardDismissalButton;
 @property (nonatomic, strong) NSString *modelString;
+@property (nonatomic, strong) UIImpactFeedbackGenerator *_pob_gen;
+- (void)_pob_vibrate;
 - (void)openURL:(NSString *)url;
 @end
 

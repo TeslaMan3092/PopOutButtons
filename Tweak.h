@@ -7,40 +7,8 @@
 #import <sys/utsname.h>
 #import <Foundation/NSDistributedNotificationCenter.h>
 #import <GcUniversal/GcColorPickerUtils.h>
-
-// static UIColor* returnUIColorForHex(NSString *hexString) { //thx gpt
-//     if ([hexString hasPrefix:@"#"]) {
-//         hexString = [hexString substringFromIndex:1];
-//     } else if ([hexString hasPrefix:@"0x"]) {
-//         hexString = [hexString substringFromIndex:2];
-//     }
-    
-//     NSUInteger length = [hexString length];
-//     if (length != 6 && length != 8) {
-//         return nil; 
-//     }
-    
-//     unsigned rgbValue = 0;
-//     NSScanner *scanner = [NSScanner scannerWithString:hexString];
-//     if (![scanner scanHexInt:&rgbValue]) {
-//         return nil;
-//     }
-    
-//     CGFloat red, green, blue, alpha;
-//     if (length == 6) {
-//         red = ((rgbValue & 0xFF0000) >> 16) / 255.0;
-//         green = ((rgbValue & 0x00FF00) >> 8) / 255.0;
-//         blue = (rgbValue & 0x0000FF) / 255.0;
-//         alpha = 1.0;
-//     } else {
-//         red = ((rgbValue & 0xFF000000) >> 24) / 255.0;
-//         green = ((rgbValue & 0x00FF0000) >> 16) / 255.0;
-//         blue = ((rgbValue & 0x0000FF00) >> 8) / 255.0;
-//         alpha = (rgbValue & 0x000000FF) / 255.0;
-//     }
-    
-//     return [UIColor colorWithRed:red green:green blue:blue alpha:alpha];
-// }
+#import "Global.h"
+#import <notify.h>
 
 @interface UIDevice (PopOutButtons)
 + (NSString *)_pob_deviceMachine;
@@ -90,6 +58,7 @@
 - (void)removeBorderWithTimer:(NSTimer *)timer;
 - (void)updateStateWithShowing:(BOOL)showing;
 - (void)updatePathsWithFrame:(CGRect)frame hidden:(BOOL)startHidden;
+- (instancetype)initWithColorKey:(NSString *)colorKey fallback:(NSString *)fallback;
 @end
 
 @interface POBWindow : SBSecureWindow
@@ -99,10 +68,25 @@
 @property (nonatomic, assign) NSInteger effectiveInterfaceOrientation;
 @end
 
+@interface SBHUDController : NSObject
+- (SBHUDWindow *)HUDWindow; // ios 17+
+- (SBHUDWindow *)hudWindow; // ios <17 🤦‍♂️
+- (BOOL)anyHUDsVisible;
+@end
+
 @interface SpringBoard : UIApplication
 @property (nonatomic, retain) POBWindow *_pobWindow;
-@property (nonatomic, retain) SBHUDWindow *_pob_SBHUDWindow;
+@property (nonatomic, retain) SBHUDController *_pob_SBHUDController;
+@property (nonatomic, strong) UIImpactFeedbackGenerator *_pob_gen;
 - (SBVolumeButtonEventMapper *)volumeButtonEventMapper;
+- (id)HUDController;
+- (void)_pob_vibrate;
+- (void)updateHaptics:(NSDictionary *)prefs;
+@end
+
+@interface UIPressesEvent ()
+-(UIPress *)_lastPreparedPress; // iOS 17+
+-(UIPress *)_triggeringPhysicalButton; // iOS 16 and lower
 @end
 
 @interface POBRootViewContoller : SBFTouchPassThroughViewController
@@ -115,15 +99,7 @@
 @property (nonatomic, strong) NSTimer *hidePopoutsTimer;
 - (void)handlePrefsUpdateWithNotification:(NSNotification *)notification;
 - (void)handlePrefsUpdate;
-@end
-
-@interface SBVolumeControl : NSObject
-@end
-
-@interface SBHUDController : NSObject
-- (SBHUDWindow *)HUDWindow; // ios 17+
-- (SBHUDWindow *)hudWindow; // ios <17 🤦‍♂️
-- (BOOL)anyHUDsVisible;
+- (BOOL)_canShowWhileLocked;
 @end
 
 @interface SBLockHardwareButton : NSObject

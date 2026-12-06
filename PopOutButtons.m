@@ -1,8 +1,9 @@
 #import "Tweak.h"
+#import "Global.h"
 
 @implementation POBShapeLayer
 
-- (instancetype)init {
+- (instancetype)initWithColorKey:(NSString *)colorKey fallback:(NSString *)fallback {
     self = [super init];
 
     if (self) {
@@ -10,12 +11,19 @@
         
         NSDictionary *const prefs = [[NSUserDefaults standardUserDefaults] persistentDomainForName:@"com.teslaman3092.popoutbuttonsprefs"];
         self.defaultLineWidth = [prefs objectForKey:@"globalBorderWidth"] ? [[prefs valueForKey:@"globalBorderWidth"] floatValue] : 0;
+        self.defaultLineWidth = [prefs objectForKey:@"globalBorderWidth"] ? [[prefs valueForKey:@"globalBorderWidth"] floatValue] : 0;
         self.strokeColor = [GcColorPickerUtils colorFromDefaults:@"com.teslaman3092.popoutbuttonsprefs" withKey:@"globalBorderColor" fallback:@"1a1a1a"].CGColor;
-        // self.strokeColor = ([prefs objectForKey:@"globalBorderColor"] ? returnUIColorForHex([prefs objectForKey:@"globalBorderColor"]) : returnUIColorForHex(@"000000")).CGColor; 
-        self.lineWidth = 0;
+        self.disableUpdateMask = (prefs && [prefs objectForKey:@"invisibleToScreenCaptures"] ? [[prefs valueForKey:@"invisibleToScreenCaptures"] boolValue] : YES ) ? (1 << 1) | (1 << 4) : 0;
+        self.fillColor = [GcColorPickerUtils colorFromDefaults:@"com.teslaman3092.popoutbuttonsprefs" withKey:colorKey fallback:fallback].CGColor;
+        self.lineWidth = self.defaultLineWidth;
     }
 
     return self;
+}
+
+- (void)dealloc {
+    [self.waitToRemoveBorderTimer invalidate];
+    self.waitToRemoveBorderTimer = nil;
 }
  
 - (void)updateStateWithShowing:(BOOL)showing {
@@ -29,14 +37,15 @@
     animation.duration = showing ? 0.1 : 0.2;
     
     [self addAnimation:animation forKey:@"pathAnimation"];
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
     self.path = showing ? self.showingPath.CGPath : self.hidingPath.CGPath;
+    [CATransaction commit];
 }
 
 - (void)updatePathsWithFrame:(CGRect)frame hidden:(BOOL)startHidden { // path creator
     CGFloat const height = frame.size.height;
-    CGFloat const oneThird = (height * (1.0 / 3.0)); // one third of the layer's/popout's height
-    CGFloat const oneOneThird = oneThird * (1.0 / 4.0); // one third of the popouts height
-    CGFloat const twoOneThird = oneThird * (3.0 / 4.0); // two thirds of the popouts height
+    CGFloat const oneThird = (height / 3.0); // one third of the layer's/popout's height
     CGFloat const popOutTo = (self.isBackwards ? -5 : 5); // how far, or backwards, should the popouts pop out to
     CGFloat const curvedness = self.curvedness; // option for how smooth or curvy user wants the popouts to be
     CGFloat const endPointsX = (self.isBackwards ? 2 : -2);
@@ -49,13 +58,17 @@
 	[self.showingPath closePath];
 
     self.hidingPath = [UIBezierPath bezierPath];
-    [self.hidingPath moveToPoint:CGPointMake(endPointsX, -5)];
-    [self.hidingPath addCurveToPoint:CGPointMake(0, oneThird) controlPoint1:CGPointMake(0 , twoOneThird) controlPoint2:CGPointMake(0, oneOneThird)];   
+    [self.hidingPath moveToPoint:CGPointMake(endPointsX, -20)];
+    [self.hidingPath addCurveToPoint:CGPointMake(0, oneThird) controlPoint1:CGPointMake(0 , oneThird/2 + curvedness) controlPoint2:CGPointMake(0, oneThird/2 - curvedness)];   
     [self.hidingPath addLineToPoint:CGPointMake(0, height - oneThird)];
-    [self.hidingPath addCurveToPoint:CGPointMake(endPointsX, height + 5) controlPoint1:CGPointMake(0, height - oneOneThird) controlPoint2:CGPointMake(0, height - twoOneThird)];
+    [self.hidingPath addCurveToPoint:CGPointMake(endPointsX, height + 20) controlPoint1:CGPointMake(0, height - oneThird/2 + curvedness) controlPoint2:CGPointMake(0, height - oneThird/2 - curvedness)];
     [self.hidingPath closePath];
 
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
     self.path = (startHidden ? self.hidingPath.CGPath : self.showingPath.CGPath);
+    [CATransaction commit];
+    
     if(!startHidden) [self setBorderWithShowing:YES];
     self.isShowing = !startHidden;
 }
@@ -66,7 +79,10 @@
 }
 
 - (void)removeBorderWithTimer:(NSTimer *)timer {
-    self.lineWidth = 0;
+    // self.lineWidth = 0;
+    CGRect frame = self.frame ;
+    frame.origin.x = (self.isBackwards ? UIScreen.mainScreen._referenceBounds.size.width + self.defaultLineWidth : -self.defaultLineWidth);
+    [super setFrame:frame];
 }
 
 - (void)setBorderWithShowing:(BOOL)showing{
@@ -76,12 +92,17 @@
     if(showing){
         self.speed = 4;
         self.lineWidth = self.defaultLineWidth;
+        if(self.lineWidth > 0){
+            CGRect frame = self.frame;
+            frame.origin.x = (self.isBackwards ? UIScreen.mainScreen._referenceBounds.size.width : 0);
+            [super setFrame:frame];
+        }
+        
         self.speed = 1;
     }else{
         self.waitToRemoveBorderTimer = [NSTimer scheduledTimerWithTimeInterval:0.2 target:self selector:@selector(removeBorderWithTimer:) userInfo:nil repeats:NO];
     }
 }
-
 @end
 
 @implementation UIDevice (PopOutButtons) // Thx Nightwind. Gives the device ID which corresponds to Y values/offsets for the popouts

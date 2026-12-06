@@ -17,6 +17,7 @@ TWEAK_NAME = PopOutButtons
 PopOutButtons_FILES = $(wildcard *.x *.m *.c )
 PopOutButtons_CFLAGS = -fobjc-arc
 PopOutButtons_LIBRARIES = gcuniversal 
+PopOutButtons_FRAMEWORKS = AudioToolbox
 
 include $(THEOS_MAKE_PATH)/tweak.mk
 SUBPROJECTS += popoutbuttonsPrefs

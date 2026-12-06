@@ -1,4 +1,5 @@
 #import "POBRootListController.h"
+#import "Global.h"
 
 @implementation POBRootListController
 
@@ -179,6 +180,10 @@
     [self presentViewController:alert animated:YES completion:nil];
 }
 
+- (void)kofi{
+    [self openURL:@"https://ko-fi.com/tesla_man"];
+}
+
 - (void)performKillallSpringBoard {
     pid_t pid;
     const char *args[] = {"killall", "SpringBoard", NULL};
@@ -199,9 +204,17 @@
     NSString *prefKey = specifier.properties[@"key"];
     NSString *valueStr = [NSString stringWithFormat:@"%@",value];
     
-    if([prefKey isEqualToString:@"globalHapticsWithID"] && ![valueStr isEqualToString:@"0"]) AudioServicesPlaySystemSound([valueStr floatValue]);
+    if([prefKey isEqualToString:@"globalHapticsWithID"] && ![valueStr isEqualToString:@"0"]){
+        self._pob_gen = [[UIImpactFeedbackGenerator alloc] initWithStyle:returnUIImpactFeedbackStyleForInt([valueStr intValue])];
+        [self _pob_vibrate];
+    }
 
     [super setPreferenceValue:value specifier:specifier];
+}
+
+- (void)_pob_vibrate{
+	[self._pob_gen prepare];
+    [self._pob_gen impactOccurred];
 }
 
 @end

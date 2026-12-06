@@ -5,100 +5,18 @@ const static CGFloat defaultButtonHeight = 85;
 static CGFloat volUpButtonYOffset = 0.0f;
 static CGFloat volUpButtonSizeOffset = 0.0f;
 static CGFloat volUpCurvedness = 0.0f;
-static UIColor *volUpPopoutColor = nil;
 
 static CGFloat volDownButtonYOffset = 0.0f;
 static CGFloat volDownButtonSizeOffset = 0.0f;
 static CGFloat volDownCurvedness = 0.0f;
-static UIColor *volDownPopoutColor = nil;
 
 static CGFloat lockButtonYOffset = 0.0f;
 static CGFloat lockButtonSizeOffset = 0.0f;
 static CGFloat lockButtonCurvedness = 0.0f;
-static UIColor *lockPopoutColor = nil;
 
 static CGFloat globalBorderWidth = 0.0f;
-static CGFloat globalHapticsWithID = 0.0f;
+// static CGFloat globalHapticsWithID = 0.0f;
 static BOOL globalHapticsOnBtnRelease;
-static UIColor *globalBorderColor = nil;
-
-static unsigned int invisibleToScreenCaptures = 0;
-
-
-static void updatePrefs(void) {	
-	NSDictionary *const prefs = [[NSUserDefaults standardUserDefaults] persistentDomainForName:@"com.teslaman3092.popoutbuttonsprefs"];
-
-	invisibleToScreenCaptures = (prefs && [prefs objectForKey:@"invisibleToScreenCaptures"] ? [[prefs valueForKey:@"invisibleToScreenCaptures"] boolValue] : YES ) ? (1 << 1) | (1 << 4) : 0;
-	globalBorderColor = [GcColorPickerUtils colorFromDefaults:@"com.teslaman3092.popoutbuttonsprefs" withKey:@"globalBorderColor" fallback:@"5C5C5CFF"];
-	// globalBorderColor = ([prefs objectForKey:@"globalBorderColor"] ? returnUIColorForHex([prefs objectForKey:@"globalBorderColor"]) : returnUIColorForHex(@"000000")); 
-	globalBorderWidth = [prefs objectForKey:@"globalBorderWidth"] ? [[prefs valueForKey:@"globalBorderWidth"] floatValue] : 0.2;
-	globalHapticsWithID = [prefs objectForKey:@"globalHapticsWithID"] ? [[prefs valueForKey:@"globalHapticsWithID"] floatValue] : 1519;
-	globalHapticsOnBtnRelease = (prefs && [prefs objectForKey:@"globalHapticsOnBtnRelease"] ? [[prefs valueForKey:@"globalHapticsOnBtnRelease"] boolValue] : NO );
-
-	volUpPopoutColor = [GcColorPickerUtils colorFromDefaults:@"com.teslaman3092.popoutbuttonsprefs" withKey:@"volUpPopoutColor" fallback:@"000000"];
-	volDownPopoutColor = [GcColorPickerUtils colorFromDefaults:@"com.teslaman3092.popoutbuttonsprefs" withKey:@"volDownPopoutColor" fallback:@"000000"];
-	lockPopoutColor = [GcColorPickerUtils colorFromDefaults:@"com.teslaman3092.popoutbuttonsprefs" withKey:@"lockPopoutColor" fallback:@"000000"];
-
-	// volUpPopoutColor = ([prefs objectForKey:@"volUpPopoutColor"] ? returnUIColorForHex([prefs objectForKey:@"volUpPopoutColor"]) : returnUIColorForHex(@"000000")); 
-  	// volDownPopoutColor = ([prefs objectForKey:@"volDownPopoutColor"] ? returnUIColorForHex([prefs objectForKey:@"volDownPopoutColor"]) : returnUIColorForHex(@"000000")); 
-  	// lockPopoutColor = ([prefs objectForKey:@"lockPopoutColor"] ? returnUIColorForHex([prefs objectForKey:@"lockPopoutColor"]) : returnUIColorForHex(@"000000")); 
-
-	SpringBoard *const springBoard = (SpringBoard *)[%c(SpringBoard) sharedApplication];
-	POBRootViewContoller *const pobRootVC = (POBRootViewContoller *)[springBoard _pobWindow].rootViewController;
-	[pobRootVC handlePrefsUpdate]; 
-}
-
-%hook SBLockHardwareButton
-
-- (void)buttonDown:(id)arg0 {
-	%orig;
-	SpringBoard *const springBoard = (SpringBoard *)[%c(SpringBoard) sharedApplication];
-	POBRootViewContoller *const pobRootVC = (POBRootViewContoller *)[springBoard _pobWindow].rootViewController;
-	[pobRootVC.lockButtonLayer updateStateWithShowing:self.isButtonDown];
-	if(self.isButtonDown || globalHapticsOnBtnRelease) AudioServicesPlaySystemSound(globalHapticsWithID);
-}
-
-%end
-
-inline static SBHUDWindow* hudWindowForHudController(SBHUDController *const HUDController){
-	if([HUDController respondsToSelector:@selector(hudWindow)]) return [HUDController hudWindow];
-	else if([HUDController respondsToSelector:@selector(HUDWindow)]) return [HUDController HUDWindow];
-	return nil;
-}
-
-%hook SBVolumeControl
-
-- (void)handleVolumeButtonWithType:(NSInteger)buttonType down:(BOOL)down {
-	%orig;
-
-	BOOL reverseButtons = NO;
-	SpringBoard *const springBoard = (SpringBoard *)[%c(SpringBoard) sharedApplication];
-	POBRootViewContoller *const pobRootVC = (POBRootViewContoller *)[springBoard _pobWindow].rootViewController;
-
-	if ([UIDevice currentDevice].userInterfaceIdiom == UIUserInterfaceIdiomPad) {
-		SBVolumeButtonEventMapper *const eventMapper = [springBoard volumeButtonEventMapper];
-		reverseButtons = (eventMapper.effectiveInterfaceOrientation == 2 || eventMapper.effectiveInterfaceOrientation == 3);
-	}else if(down || globalHapticsOnBtnRelease){
-		AudioServicesPlaySystemSound(globalHapticsWithID);
-	}
-
-	if (buttonType == (reverseButtons ? 103 : 102)) [pobRootVC.volUpLayer updateStateWithShowing:down];
-	if (buttonType == (reverseButtons ? 102 : 103)) [pobRootVC.volDownLayer updateStateWithShowing:down];
-
-
-	if(((pobRootVC.volUpLayer.isShowing || pobRootVC.volDownLayer.isShowing) && !down) || [UIDevice currentDevice].userInterfaceIdiom == UIUserInterfaceIdiomPad) return;
-
-	SBHUDController *const HUDController = [self valueForKey:@"_hudController"];
-	if([HUDController anyHUDsVisible]){
-		[hudWindowForHudController(HUDController) _pob_setHUDShiftOut:down];
-	}else{
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 0.05 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{    
-			if([HUDController anyHUDsVisible]) [hudWindowForHudController(HUDController) _pob_setHUDShiftOut:down];
-		});
-	}
-}
-
-%end
 
 %subclass POBWindow : SBSecureWindow
 
@@ -127,17 +45,11 @@ inline static SBHUDWindow* hudWindowForHudController(SBHUDController *const HUDC
     UIView *const view = [UIView new];
 	view.backgroundColor = [UIColor clearColor];
 
-	self.volUpLayer = [[POBShapeLayer alloc] init];
-	self.volUpLayer.fillColor = volUpPopoutColor.CGColor;
-	self.volUpLayer.disableUpdateMask = invisibleToScreenCaptures;
+	self.volUpLayer = [[POBShapeLayer alloc] initWithColorKey:@"volUpPopoutColor" fallback:@"000000"];
 
-	self.volDownLayer = [[POBShapeLayer alloc] init];
-	self.volDownLayer.fillColor = volDownPopoutColor.CGColor;
-	self.volDownLayer.disableUpdateMask = invisibleToScreenCaptures;
+	self.volDownLayer = [[POBShapeLayer alloc] initWithColorKey:@"volDownPopoutColor" fallback:@"000000"];
 
-	self.lockButtonLayer = [[POBShapeLayer alloc] init];
-	self.lockButtonLayer.fillColor = lockPopoutColor.CGColor;
-	self.lockButtonLayer.disableUpdateMask = invisibleToScreenCaptures;
+	self.lockButtonLayer = [[POBShapeLayer alloc] initWithColorKey:@"lockPopoutColor" fallback:@"000000"];
 
 	if ([UIDevice currentDevice].userInterfaceIdiom == UIUserInterfaceIdiomPad) {
 		self.volUpLayer.isBackwards = YES;// lets the path creator know it need to reverse/mirror the path. in popoutButtons.m
@@ -151,7 +63,6 @@ inline static SBHUDWindow* hudWindowForHudController(SBHUDController *const HUDC
 		view.frame = CGRectMake(UIScreen.mainScreen._referenceBounds.size.width, -2, 10, 200); // put the popout view on the other side of the screen where the physical buttons are on an ipad
 	} else {
 		NSData *const data = [NSData dataWithContentsOfFile:JBROOT_PATH_NSSTRING(@"/Library/Application Support/PopOutButtonsResources/deviceVolumeButtonPositioning.plist")];
-		// NSData *const data = [NSData dataWithContentsOfFile:@"/opt/simject/Library/Application Support/PopOutButtonsResources/deviceVolumeButtonPositioning.plist"];
 		NSDictionary *const deviceVolBtnPositionDict = [NSPropertyListSerialization propertyListWithData:data options:NSPropertyListMutableContainersAndLeaves format:nil error:nil];
         NSString *const modelIDstr = [UIDevice _pob_deviceMachine];
 
@@ -185,7 +96,7 @@ inline static SBHUDWindow* hudWindowForHudController(SBHUDController *const HUDC
 - (void)viewDidLoad {
 	%orig;
 
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{  
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{  // dispatch_time sin, yea yea ik, dont copy me
 		POBWindow *const window = (POBWindow *)[(SpringBoard *)[%c(SpringBoard) sharedApplication] _pobWindow];
 		[window setAutorotates:NO];
 		[window _rotateWindowToOrientation:1 updateStatusBar:0 duration:1 skipCallbacks:1]; // if ipad resprings not into portrait mode, this fixes it
@@ -194,6 +105,10 @@ inline static SBHUDWindow* hudWindowForHudController(SBHUDController *const HUDC
 
 - (BOOL)shouldAutorotate {
     return NO;
+}
+
+- (BOOL)_canShowWhileLocked {
+    return YES;
 }
 
 %new
@@ -245,22 +160,31 @@ inline static SBHUDWindow* hudWindowForHudController(SBHUDController *const HUDC
 
 %new
 - (void)handlePrefsUpdate {	
+	NSDictionary *const prefs = [[NSUserDefaults standardUserDefaults] persistentDomainForName:@"com.teslaman3092.popoutbuttonsprefs"];
+	SpringBoard *const springBoard = (SpringBoard *)[%c(SpringBoard) sharedApplication];
+
+	[springBoard updateHaptics:prefs];
+
+	globalHapticsOnBtnRelease = (prefs && [prefs objectForKey:@"globalHapticsOnBtnRelease"] ? [[prefs valueForKey:@"globalHapticsOnBtnRelease"] boolValue] : NO );
+
 	[self.hidePopoutsTimer invalidate];
 	self.hidePopoutsTimer = nil;
 	self.hidePopoutsTimer = [NSTimer scheduledTimerWithTimeInterval:1.5 target:self selector:@selector(hidePopoutsFromTimer:) userInfo:nil repeats:NO];
 
-	self.volUpLayer.fillColor = volUpPopoutColor.CGColor;
-	self.volDownLayer.fillColor = volDownPopoutColor.CGColor;
-	self.lockButtonLayer.fillColor = lockPopoutColor.CGColor;
+	self.volUpLayer.fillColor = [GcColorPickerUtils colorFromDefaults:@"com.teslaman3092.popoutbuttonsprefs" withKey:@"volUpPopoutColor" fallback:@"000000"].CGColor;
+	self.volDownLayer.fillColor = [GcColorPickerUtils colorFromDefaults:@"com.teslaman3092.popoutbuttonsprefs" withKey:@"volDownPopoutColor" fallback:@"000000"].CGColor;
+	self.lockButtonLayer.fillColor = [GcColorPickerUtils colorFromDefaults:@"com.teslaman3092.popoutbuttonsprefs" withKey:@"lockPopoutColor" fallback:@"000000"].CGColor;
 	
 	[self.volDownLayer updatePathsWithFrame:self.volDownLayer.frame hidden:NO]; // Show popouts after pref change
 	[self.volUpLayer updatePathsWithFrame:self.volUpLayer.frame hidden:NO];
 	[self.lockButtonLayer updatePathsWithFrame:self.lockButtonLayer.frame hidden:NO];
 
+	const unsigned int invisibleToScreenCaptures = (prefs && [prefs objectForKey:@"invisibleToScreenCaptures"] ? [[prefs valueForKey:@"invisibleToScreenCaptures"] boolValue] : YES ) ? (1 << 1) | (1 << 4) : 0; 
 	self.volUpLayer.disableUpdateMask = invisibleToScreenCaptures;
 	self.volDownLayer.disableUpdateMask = invisibleToScreenCaptures;
 	self.lockButtonLayer.disableUpdateMask = invisibleToScreenCaptures;
 
+	UIColor const *globalBorderColor = [GcColorPickerUtils colorFromDefaults:@"com.teslaman3092.popoutbuttonsprefs" withKey:@"globalBorderColor" fallback:@"5C5C5CFF"];
 	self.volUpLayer.strokeColor = globalBorderColor.CGColor;
 	self.volDownLayer.strokeColor = globalBorderColor.CGColor;
 	self.lockButtonLayer.strokeColor = globalBorderColor.CGColor;
@@ -275,9 +199,22 @@ inline static SBHUDWindow* hudWindowForHudController(SBHUDController *const HUDC
 
 %end
 
+%hook SBLockHardwareButton
+
+- (void)buttonDown:(id)arg0 {
+	%orig;
+	SpringBoard *const springBoard = (SpringBoard *)[%c(SpringBoard) sharedApplication];
+	POBRootViewContoller *const pobRootVC = (POBRootViewContoller *)[springBoard _pobWindow].rootViewController;
+	[pobRootVC.lockButtonLayer updateStateWithShowing:self.isButtonDown];
+	if(self.isButtonDown || globalHapticsOnBtnRelease) [springBoard _pob_vibrate];
+}
+
+%end
+
 %hook SpringBoard 
 %property (nonatomic, retain) POBWindow *_pobWindow;
-%property (nonatomic, retain) SBHUDWindow *_pob_SBHUDWindow;
+%property (nonatomic, retain) SBHUDController *_pob_SBHUDController;
+%property (nonatomic, strong) UIImpactFeedbackGenerator *_pob_gen;
 
 - (void)applicationDidFinishLaunching:(id)application {
 	%orig;
@@ -308,6 +245,66 @@ inline static SBHUDWindow* hudWindowForHudController(SBHUDController *const HUDC
 	[self._pobWindow setAutorotates:NO];
 
 	[self._pobWindow makeKeyAndVisible];
+
+	[self updateHaptics:[[NSUserDefaults standardUserDefaults] persistentDomainForName:@"com.teslaman3092.popoutbuttonsprefs"]]; //   :/
+}
+
+-(BOOL)_handlePhysicalButtonEvent:(UIPressesEvent *)event {
+	UIPress *latestPress;
+	if (@available(iOS 17.0, *))latestPress = [event _lastPreparedPress];
+	else latestPress = [event _triggeringPhysicalButton];
+
+	if(latestPress.type != 102 && latestPress.type != 103 && latestPress.type != 104) return %orig;
+	
+	BOOL const down = (latestPress.force == 1);
+	if(down) [self _pob_vibrate];
+	
+	POBRootViewContoller *const pobRootVC = (POBRootViewContoller *)[self _pobWindow].rootViewController;
+	
+	BOOL reverseButtons = NO;
+	if ([UIDevice currentDevice].userInterfaceIdiom == UIUserInterfaceIdiomPad) {
+		SBVolumeButtonEventMapper *const eventMapper = [self volumeButtonEventMapper];
+		reverseButtons = (eventMapper.effectiveInterfaceOrientation == 2 || eventMapper.effectiveInterfaceOrientation == 3);
+	}else if(!down && globalHapticsOnBtnRelease){
+		[self _pob_vibrate];
+	}
+
+	if (latestPress.type == (reverseButtons ? 103 : 102)) [pobRootVC.volUpLayer updateStateWithShowing:down];
+	else if (latestPress.type == (reverseButtons ? 102 : 103)) [pobRootVC.volDownLayer updateStateWithShowing:down];
+
+	if(((pobRootVC.volUpLayer.isShowing || pobRootVC.volDownLayer.isShowing) && !down) || [UIDevice currentDevice].userInterfaceIdiom == UIUserInterfaceIdiomPad) return %orig;
+
+	SBHUDController *const hudController = ([self respondsToSelector:@selector(HUDController)] ? [self HUDController] : self._pob_SBHUDController);
+	
+	if (!hudController) return %orig;
+
+	if([hudController anyHUDsVisible]){
+		if (@available(iOS 17.0, *)) [[hudController HUDWindow] _pob_setHUDShiftOut:down];
+		else [[hudController hudWindow] _pob_setHUDShiftOut:down];
+	}else{
+		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 0.05 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ //not the best
+			if([hudController anyHUDsVisible]){
+				if (@available(iOS 17.0, *)) [[hudController HUDWindow] _pob_setHUDShiftOut:down];
+				else  [[hudController hudWindow] _pob_setHUDShiftOut:down];
+			}
+		});
+	}
+
+	return %orig;
+}
+
+%new
+- (void)updateHaptics:(NSDictionary*)prefs{
+	int const hapticStyle = (prefs && [prefs objectForKey:@"globalHapticsWithID"] ? [[prefs valueForKey:@"globalHapticsWithID"] floatValue] : 0);
+	if(hapticStyle != 0) self._pob_gen = [[UIImpactFeedbackGenerator alloc] initWithStyle:returnUIImpactFeedbackStyleForInt(hapticStyle)];
+	else self._pob_gen = nil;
+}
+
+%new
+- (void)_pob_vibrate{
+	if(self._pob_gen == nil) return;
+	[self._pob_gen prepare];
+    [self._pob_gen impactOccurred];
 }
 
 %end
@@ -316,15 +313,9 @@ inline static SBHUDWindow* hudWindowForHudController(SBHUDController *const HUDC
 
 %new
 - (void)_pob_setHUDShiftOut:(BOOL)shiftOut{
-	if(shiftOut){
-		[UIView animateWithDuration:0.1 animations:^{
-			self.rootViewController.view.transform = CGAffineTransformMakeTranslation(5, 0);
-		}];
-	}else{
-		[UIView animateWithDuration:0.2 animations:^{
-			self.rootViewController.view.transform = CGAffineTransformMakeTranslation(0, 0);
-		}];
-	}
+	[UIView animateWithDuration:(shiftOut ? 0.1 : 0.2) animations:^{
+		self.rootViewController.view.transform = CGAffineTransformMakeTranslation(shiftOut ? 5 : 0, 0);
+	}];
 }
 
 %end
@@ -350,8 +341,14 @@ inline static SBHUDWindow* hudWindowForHudController(SBHUDController *const HUDC
 	lockButtonSizeOffset = [prefs objectForKey:@"lockButtonSizeOffset"] ? [[prefs valueForKey:@"lockButtonSizeOffset"] floatValue] : 0;
 	lockButtonCurvedness = [prefs objectForKey:@"lockButtonCurvedness"] ? [[prefs valueForKey:@"lockButtonCurvedness"] floatValue] : 0;
 
-	updatePrefs();
-	CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL, (CFNotificationCallback)updatePrefs, CFSTR("com.teslaman3092.popoutbuttonsprefs-updated"), NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
+	globalHapticsOnBtnRelease = (prefs && [prefs objectForKey:@"globalHapticsOnBtnRelease"] ? [[prefs valueForKey:@"globalHapticsOnBtnRelease"] boolValue] : NO );
 	
+	int prefsUpdatedToken;
+	notify_register_dispatch("com.teslaman3092.popoutbuttonsprefs-updated", &prefsUpdatedToken, dispatch_get_main_queue(), ^(int t) {
+		SpringBoard *const springBoard = (SpringBoard *)[%c(SpringBoard) sharedApplication];
+		POBRootViewContoller *const pobRootVC = (POBRootViewContoller *)[springBoard _pobWindow].rootViewController;
+		[pobRootVC handlePrefsUpdate];
+	});
+
 	%init;
 }
